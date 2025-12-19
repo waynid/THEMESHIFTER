@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ThemeShifter | Professional</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #050505;
+            --panel: #0f0f11;
+            --accent: #e50914;
+            --border: rgba(255,255,255,0.08);
+        }
+
+        body {
+            background-color: var(--bg);
+            color: #fafafa;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+        }
+
+        .glass-panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+        }
+
+        .film-grain {
+            pointer-events: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url("https://www.transparenttextures.com/patterns/stardust.png");
+            mix-blend-mode: overlay;
+            z-index: 10;
+            opacity: 0;
+        }
+
+        .workspace-shadow {
+            box-shadow: 0 40px 100px -20px rgba(0,0,0,1);
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 2px;
+            background: #2a2a2a;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 12px;
+            width: 12px;
+            border-radius: 50%;
+            background: #fff;
+            margin-top: -5px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        input[type=range]:active::-webkit-slider-thumb {
+            background: var(--accent);
+        }
+
+        .sidebar-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .sidebar-scroll::-webkit-scrollbar-thumb {
+            background: #222;
+        }
+
+        .btn-action {
+            font-size: 10px;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            transition: all 0.3s;
+        }
+
+        #mainImage {
+            transition: filter 0.1s linear;
+            max-height: 80vh;
+            object-fit: contain;
+        }
+
+        .active-preset {
+            border-color: var(--accent) !important;
+            color: white !important;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col">
+
+    <nav class="h-14 border-b border-white/5 flex items-center justify-between px-6 bg-[#050505] z-50">
+        <div class="flex items-center gap-10">
+            <h1 class="text-lg font-black italic tracking-tighter">THEME<span class="text-red-600">SHIFTER</span></h1>
+            <div class="flex gap-6">
+                <button onclick="resetFilters()" class="btn-action text-gray-500 hover:text-white">Réinitialiser</button>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <button onmousedown="showOriginal()" onmouseup="showFiltered()" onmouseleave="showFiltered()" class="btn-action px-4 py-2 bg-white/5 border border-white/10 rounded hover:bg-white/10 hidden" id="compareBtn">Maintenir Original</button>
+            <button id="downloadBtn" class="bg-red-600 text-white text-[10px] font-bold px-6 py-2 rounded uppercase tracking-widest hover:bg-red-700 transition-all">Exporter PNG</button>
+        </div>
+    </nav>
+
+    <main class="flex-1 flex overflow-hidden">
+        
+        <aside class="w-72 glass-panel border-r border-white/5 flex flex-col sidebar-scroll overflow-y-auto shrink-0">
+            <div class="p-5 space-y-6">
+                
+                <section>
+                    <input type="file" id="imageInput" accept="image/*" class="hidden">
+                    <button onclick="document.getElementById('imageInput').click()" class="w-full py-6 border border-white/10 rounded bg-white/5 hover:bg-white/10 transition-all group">
+                        <span class="block text-[9px] text-gray-400 uppercase tracking-widest group-hover:text-white">Importer Média</span>
+                    </button>
+                </section>
+
+                <section class="space-y-3">
+                    <h3 class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">LUTs & Presets</h3>
+                    <div class="grid grid-cols-2 gap-2" id="presetGrid">
+                        <button onclick="applyPreset('teal', this)" class="text-[9px] py-2 border border-white/5 bg-black rounded hover:bg-white/5 transition-all uppercase">Teal & Orange</button>
+                        <button onclick="applyPreset('noir', this)" class="text-[9px] py-2 border border-white/5 bg-black rounded hover:bg-white/5 transition-all uppercase">Midnight Noir</button>
+                        <button onclick="applyPreset('vintage', this)" class="text-[9px] py-2 border border-white/5 bg-black rounded hover:bg-white/5 transition-all uppercase">35mm Film</button>
+                        <button onclick="applyPreset('drama', this)" class="text-[9px] py-2 border border-white/5 bg-black rounded hover:bg-white/5 transition-all uppercase">High Drama</button>
+                    </div>
+                </section>
+
+                <section class="space-y-6">
+                    <div class="space-y-4">
+                        <h3 class="text-[10px] font-bold text-gray-500 uppercase tracking-widest border-b border-white/5 pb-2">Exposition</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <div class="flex justify-between text-[9px] text-gray-500 mb-2 uppercase"><span>Luminosité</span><span id="val-bright">100%</span></div>
+                                <input type="range" id="bright" min="0" max="200" value="100">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-[9px] text-gray-500 mb-2 uppercase"><span>Contraste</span><span id="val-contrast">100%</span></div>
+                                <input type="range" id="contrast" min="0" max="250" value="100">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-[9px] text-gray-500 mb-2 uppercase"><span>Exposition</span><span id="val-exposure">0</span></div>
+                                <input type="range" id="exposure" min="-100" max="100" value="0">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <h3 class="text-[10px] font-bold text-gray-500 uppercase tracking-widest border-b border-white/5 pb-2">Couleur</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <div class="flex justify-between text-[9px] text-gray-500 mb-2 uppercase"><span>Saturation</span><span id="val-saturate">100%</span></div>
+                                <input type="range" id="saturate" min="0" max="200" value="100">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-[9px] text-gray-500 mb-2 uppercase"><span>Température</span><span id="val-temp">0</span></div>
+                                <input type="range" id="temp" min="-100" max="100" value="0">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-[9px] text-gray-500 mb-2 uppercase"><span>Teinte</span><span id="val-hue">0°</span></div>
+                                <input type="range" id="hue" min="0" max="360" value="0">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <h3 class="text-[10px] font-bold text-gray-500 uppercase tracking-widest border-b border-white/5 pb-2">Effets</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <div class="flex justify-between text-[9px] text-gray-500 mb-2 uppercase"><span>Vignette</span><span id="val-vignette">0%</span></div>
+                                <input type="range" id="vignette" min="0" max="100" value="0">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-[9px] text-gray-500 mb-2 uppercase"><span>Grain</span><span id="val-grain">0%</span></div>
+                                <input type="range" id="grain" min="0" max="100" value="0">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-[9px] text-gray-500 mb-2 uppercase"><span>Netteté</span><span id="val-blur">0</span></div>
+                                <input type="range" id="blur" min="0" max="5" step="0.1" value="0">
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </aside>
+
+        <section class="flex-1 bg-black relative flex items-center justify-center p-6 overflow-hidden">
+            <div id="imageStage" class="relative workspace-shadow hidden max-w-full">
+                <div id="grainOverlay" class="film-grain"></div>
+                <div id="vignetteOverlay" class="absolute inset-0 z-20 pointer-events-none transition-shadow"></div>
+                <img id="mainImage" src="" alt="Traitement en cours">
+            </div>
+
+            <div id="emptyState" class="text-center">
+                <div class="w-16 h-16 border border-white/10 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <svg class="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                </div>
+                <h2 class="text-xs uppercase tracking-[0.4em] text-gray-500">En attente de média</h2>
+            </div>
+            
+            <canvas id="exportCanvas" class="hidden"></canvas>
+        </section>
+    </main>
+
+    <script>
+        const imageInput = document.getElementById('imageInput');
+        const mainImage = document.getElementById('mainImage');
+        const imageStage = document.getElementById('imageStage');
+        const emptyState = document.getElementById('emptyState');
+        const grainOverlay = document.getElementById('grainOverlay');
+        const vignetteOverlay = document.getElementById('vignetteOverlay');
+        const compareBtn = document.getElementById('compareBtn');
+        const canvas = document.getElementById('exportCanvas');
+
+        const controls = {
+            bright: document.getElementById('bright'),
+            contrast: document.getElementById('contrast'),
+            exposure: document.getElementById('exposure'),
+            saturate: document.getElementById('saturate'),
+            temp: document.getElementById('temp'),
+            hue: document.getElementById('hue'),
+            vignette: document.getElementById('vignette'),
+            grain: document.getElementById('grain'),
+            blur: document.getElementById('blur')
+        };
+
+        let activeFilterString = "";
+
+        imageInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    mainImage.src = event.target.result;
+                    imageStage.classList.remove('hidden');
+                    emptyState.classList.add('hidden');
+                    compareBtn.classList.remove('hidden');
+                    updateFilters();
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        function updateFilters() {
+            const b = controls.bright.value;
+            const c = controls.contrast.value;
+            const ex = controls.exposure.value;
+            const s = controls.saturate.value;
+            const t = controls.temp.value;
+            const h = controls.hue.value;
+            const v = controls.vignette.value;
+            const g = controls.grain.value;
+            const bl = controls.blur.value;
+
+            document.getElementById('val-bright').innerText = b + '%';
+            document.getElementById('val-contrast').innerText = c + '%';
+            document.getElementById('val-exposure').innerText = (ex > 0 ? '+' : '') + ex;
+            document.getElementById('val-saturate').innerText = s + '%';
+            document.getElementById('val-temp').innerText = (t > 0 ? '+' : '') + t;
+            document.getElementById('val-hue').innerText = h + '°';
+            document.getElementById('val-vignette').innerText = v + '%';
+            document.getElementById('val-grain').innerText = g + '%';
+            document.getElementById('val-blur').innerText = bl;
+
+            const brightVal = (b / 100) + (ex / 100);
+            const sepiaVal = t > 0 ? t / 200 : 0;
+            const blueVal = t < 0 ? Math.abs(t) / 10 : 0;
+
+            activeFilterString = `brightness(${brightVal}) contrast(${c/100}) saturate(${s/100}) hue-rotate(${h}deg) sepia(${sepiaVal}) blur(${bl}px)`;
+            mainImage.style.filter = activeFilterString;
+            
+            vignetteOverlay.style.boxShadow = `inset 0 0 ${v * 4}px rgba(0,0,0,0.95)`;
+            grainOverlay.style.opacity = g / 100;
+        }
+
+        function applyPreset(type, btn) {
+            resetFilters();
+            document.querySelectorAll('#presetGrid button').forEach(b => b.classList.remove('active-preset'));
+            btn.classList.add('active-preset');
+
+            switch(type) {
+                case 'teal':
+                    controls.temp.value = -20;
+                    controls.hue.value = 10;
+                    controls.saturate.value = 120;
+                    controls.contrast.value = 130;
+                    controls.vignette.value = 40;
+                    break;
+                case 'noir':
+                    controls.saturate.value = 0;
+                    controls.contrast.value = 180;
+                    controls.bright.value = 70;
+                    controls.vignette.value = 70;
+                    controls.grain.value = 30;
+                    break;
+                case 'vintage':
+                    controls.temp.value = 40;
+                    controls.saturate.value = 60;
+                    controls.contrast.value = 110;
+                    controls.grain.value = 40;
+                    break;
+                case 'drama':
+                    controls.exposure.value = -20;
+                    controls.contrast.value = 210;
+                    controls.saturate.value = 40;
+                    controls.vignette.value = 80;
+                    break;
+            }
+            updateFilters();
+        }
+
+        function resetFilters() {
+            Object.keys(controls).forEach(key => {
+                if(key === 'bright' || key === 'contrast' || key === 'saturate') controls[key].value = 100;
+                else controls[key].value = 0;
+            });
+            document.querySelectorAll('#presetGrid button').forEach(b => b.classList.remove('active-preset'));
+            updateFilters();
+        }
+
+        function showOriginal() {
+            mainImage.style.filter = 'none';
+            vignetteOverlay.style.opacity = '0';
+            grainOverlay.style.opacity = '0';
+        }
+
+        function showFiltered() {
+            mainImage.style.filter = activeFilterString;
+            vignetteOverlay.style.opacity = '1';
+            grainOverlay.style.opacity = controls.grain.value / 100;
+        }
+
+        Object.values(controls).forEach(control => {
+            control.addEventListener('input', updateFilters);
+        });
+
+        document.getElementById('downloadBtn').addEventListener('click', () => {
+            if(!mainImage.src) return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = mainImage.naturalWidth;
+            canvas.height = mainImage.naturalHeight;
+            ctx.filter = activeFilterString;
+            ctx.drawImage(mainImage, 0, 0);
+            
+            const v = controls.vignette.value;
+            if(v > 0) {
+                const grad = ctx.createRadialGradient(canvas.width/2, canvas.height/2, 0, canvas.width/2, canvas.height/2, Math.max(canvas.width, canvas.height)/1.1);
+                grad.addColorStop(0, 'transparent');
+                grad.addColorStop(1, `rgba(0,0,0,${v/100})`);
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+
+            const link = document.createElement('a');
+            link.download = `TS-${Date.now()}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        });
+    </script>
+</body>
+</html>
